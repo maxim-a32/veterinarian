@@ -241,12 +241,12 @@ def main(page: ft.Page):
                 "view": animal_dropdown.value
                 }
         data = meseg(Meseg)
-        if data["status"]:
+        if data["status"] == "end":
             cursor.execute(
                 "INSERT INTO view_store (view, tips) VALUES (?, ?)", (str(data["tips"]), animal_dropdown.value))
             conn.commit()
         else:
-            Text.value = "виникла помилка"
+            Text.value = data["message"]
         Start()
     def start(event: ft.ControlEvent):
         Start()
@@ -272,8 +272,8 @@ def main(page: ft.Page):
         status_text.value = ""
         page.update()
     # Кнопки які на головному вікні і вікні входу
-    btn_regis = ft.TextButton(content=ft.Text("Створити новий акаунт"), style=ft.ButtonStyle(bgcolor=ft.Colors.BLUE), on_click=registration)
-    btn_Log_in = ft.TextButton(content=ft.Text("Увійти"), style=ft.ButtonStyle(bgcolor=ft.Colors.BLUE), on_click=Log_in)
+    btn_regis = ft.TextButton(content=ft.Text("Створити новий акаунт"), style=ft.ButtonStyle(bgcolor=ft.Colors.BLUE, color="yellow"), on_click=registration)
+    btn_Log_in = ft.TextButton(content=ft.Text("Увійти"), style=ft.ButtonStyle(bgcolor=ft.Colors.BLUE, color="yellow"), on_click=Log_in)
     btn_recording = ft.TextButton(content=ft.Text("Записитися на прийом до ветеринара"), style=ft.ButtonStyle(bgcolor=ft.Colors.BLUE, color="yellow"), visible=False, on_click=TIME)
     btn_tips_online = ft.TextButton(content=ft.Text("Поради по догляду завантажити"), style=ft.ButtonStyle(bgcolor=ft.Colors.BLUE, color="yellow"), visible=False, on_click=tips_online)
     btn_tips_ofline = ft.TextButton(content=ft.Text("Поради по догляду переглянути"), style=ft.ButtonStyle(bgcolor=ft.Colors.BLUE, color="yellow"), visible=False, on_click=tips_ofline)

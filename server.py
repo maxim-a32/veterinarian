@@ -231,10 +231,17 @@ def handle_client(client_socket, client_address):
                 if action == "tips":
                     CURSOR.execute("SELECT tips FROM view_store WHERE view = ?", (request_data["view"],))
                     result = CURSOR.fetchone()
-                    response_data = {
-                        "status": "end",
-                        "tips": result
-                        }
+                    if result is None:
+                        response_data = {
+                            "status": "false",
+                            "message": "такого виду немає в базі даних"
+                            }
+                        
+                    else:
+                        response_data = {
+                            "status": "end",
+                            "tips": result
+                            }
             except json.JSONDecodeError:
                 response_data = {
                     "status": "eror",
