@@ -8,6 +8,8 @@ from urllib.parse import quote
 from flet_android_notifications import FletAndroidNotifications
 import platform
 import webbrowser
+import logging
+
 def main(page: ft.Page):
     page.bgcolor = ft.Colors.YELLOW
     host = "127.0.0.1"
@@ -75,6 +77,7 @@ def main(page: ft.Page):
                 global loginnn
                 loginnn = login.value
                 Text.value = "Приємного використання"
+                logging.info("вхід успішний")
                 Start()
                 
             else:
@@ -99,6 +102,7 @@ def main(page: ft.Page):
                 global loginnn
                 loginnn = login.value
                 Text.value = "Приємного використання"
+                logging.info("Нового користувача успішно додано")
                 Start()
             else:
                 Text.value = "Неправильний логін або пароль"
@@ -124,6 +128,7 @@ def main(page: ft.Page):
             if data["status"] == "end":
                 if data["result"] == "True":
                     Text.value = "Виконання дії запису до ветеринара успішне"
+                    logging.info("запись успішна")
                     if platform.system() == "Android":
                         date_part = date_dropdown.value[:5]
                         current_year = datetime.today().year
@@ -184,6 +189,7 @@ def main(page: ft.Page):
             TEXT += "\n"
         TEXT = TEXT.replace("\\n", "\n").replace("\\t", "\t").replace('"', '').replace("[", "").replace("]", "")
         text_container.value = TEXT
+        logging.info("поради виведено")
         page.update()
     def find_food(event: ft.ControlEvent):
         Text.value = "Корм"
@@ -199,7 +205,9 @@ def main(page: ft.Page):
     def meseg(Meseg):
         json_meseg = json.dumps(Meseg)
         client_socket.sendall(json_meseg.encode("utf-8"))
+        logging.info("Запит надіслано")
         data = client_socket.recv(2048)
+        logging.info("Запит прийнято")
         return json.loads(data.decode("utf-8"))
     def TIME(event: ft.ControlEvent):
         no_visible()
@@ -220,6 +228,7 @@ def main(page: ft.Page):
                     time_dropdown.options = [
                         opt for opt in time_dropdown.options if opt.key not in data["time"]
                         ]
+                    logging.info("перехід до обирання часу")
                     Time()
             elif data["status"] == "false":
                 Text.value = data["message"]
@@ -245,6 +254,7 @@ def main(page: ft.Page):
             cursor.execute(
                 "INSERT INTO view_store (view, tips) VALUES (?, ?)", (str(data["tips"]), animal_dropdown.value))
             conn.commit()
+            logging.info("поради завантажено успішно")
         else:
             Text.value = data["message"]
         Start()
@@ -375,6 +385,12 @@ def main(page: ft.Page):
                 ]
             )
         )
-    
+
+logging.basicConfig(
+    level=logging.INFO,
+    filename="client.log",
+    filemode="a+",
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
 if __name__ == "__main__":
     ft.run(main)

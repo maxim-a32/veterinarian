@@ -3,6 +3,8 @@ import threading
 import json
 import sqlite3
 from datetime import datetime
+import bcrypt
+import logging
 HOST = "127.0.0.1"
 PORT = 65432
 
@@ -101,9 +103,10 @@ def handle_client(client_socket, client_address):
                         login = ""
                     else:
                         registration = ""
+                        salt = bcrypt.gensalt()
                         info = {
                             "login": login,
-                            "parol": parol,
+                            "parol": bcrypt.hashpw(parol.encode("utf-8"), salt),
                             "registration": registration
                             }
                         cursor.execute(
@@ -116,13 +119,23 @@ def handle_client(client_socket, client_address):
                             "status": "end",
                             "result": "True"
                             }
+                        logging.info("користувача успішно додано")
                 if action == "LOG_IN":
-                    cursor.execute("SELECT EXISTS(SELECT 1 FROM users WHERE login = ?)", (login,))
-                    if cursor.fetchone()[0] == 1:
-                        response_data = {
-                            "status": "end",
-                            "result": "True"
-                            }
+                    cursor.execute("SELECT paroly FROM users WHERE login = ?", (login,))
+                    cursorFetchone = cursor.fetchone()
+                    if cursorFetchone:
+                        if bcrypt.checkpw(request_data["parol"].encode("utf-8"), cursorFetchone[0]):
+                            response_data = {
+                                "status": "end",
+                                "result": "True"
+                                }
+                            logging.info("Користувач успішно підтвердив свою особу")
+                        else:
+                            response_data = {
+                                "status": "end",
+                                "result": "false",
+                                "message": "Такий користувач вже існує"
+                                }
                     else:
                         response_data = {
                             "status": "end",
@@ -222,6 +235,7 @@ def handle_client(client_socket, client_address):
                                         "status": "end",
                                         "result": "True"
                                     }
+                                    logging.info("Запись успішна")
                     except:
                         response_data = {
                         "status": "false",
@@ -242,6 +256,7 @@ def handle_client(client_socket, client_address):
                             "status": "end",
                             "tips": result
                             }
+                        logging.info("Поради успішно знайдені")
             except json.JSONDecodeError:
                 response_data = {
                     "status": "eror",
@@ -258,5 +273,11 @@ def handle_client(client_socket, client_address):
         CONN.close()
         Conn.close()
         print(f"З'єднання з {client_address} закрито.")
+logging.basicConfig(
+    level=logging.INFO,
+    filename="server.log",
+    filemode="a+",
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
 if __name__ == "__main__":
     start_server()
