@@ -54,7 +54,22 @@ def handle_client(client_socket, client_address):
             )
         """
     )
-    conn.commit
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS appointments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            login TEXT NOT NULL,
+            clinic TEXT NOT NULL,
+            data TEXT NOT NULL,
+            time TEXT NOT NULL
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS clinics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL
+        )
+    """)
+    conn.commit()
     CONN = sqlite3.connect("date_and_time.db")
     Cursor = CONN.cursor()
     Cursor.execute('''
@@ -120,7 +135,7 @@ def handle_client(client_socket, client_address):
                             "result": "True"
                             }
                         logging.info("користувача успішно додано")
-                if action == "LOG_IN":
+                elif action == "LOG_IN":
                     cursor.execute("SELECT paroly FROM users WHERE login = ?", (login,))
                     cursorFetchone = cursor.fetchone()
                     if cursorFetchone:
@@ -143,11 +158,15 @@ def handle_client(client_socket, client_address):
                             "message": "Такий користувач вже існує"
                             }
                         login = ""
-                if action == "info_time":
+                elif action == "info_time":
                     data = request_data["data"]
                     try:
                         datetime.strptime(data, "%Y-%m-%d (%A)")
-                        if request_data["clinic"] in clinic:
+                        print(request_data["clinic"])
+
+                        cursor.execute("SELECT 1 FROM clinics WHERE name = ?", (request_data["clinic"],))
+                        clinic_exists = cursor.fetchone()
+                        if clinic_exists:
                             try:
                                 Cursor.execute("SELECT list_time FROM data_store WHERE clinic = ? AND data = ?", (request_data["clinic"], request_data["data"]),)
                                 Row = Cursor.fetchone()
@@ -202,13 +221,14 @@ def handle_client(client_socket, client_address):
                         "status": "false",
                         "message": "Некоректний формат дати"
                         }
-                if action == "react":
+                elif action == "react":
                     data = request_data["data"]
                     time = request_data["time"]
                     try:
                         datetime.strptime(data, "%Y-%m-%d (%A)")
                         datetime.strptime(time, "%H:%M")
-                        if request_data["clinic"] in clinic:
+                        cursor.execute("SELECT 1 FROM clinics WHERE name = ?", (request_data["clinic"],))
+                        if cursor.fetchone():
                             Cursor.execute("SELECT 1 FROM data_store WHERE data = ? AND clinic = ? LIMIT 1", (request_data["data"], request_data["clinic"]))
                             if Cursor.fetchone():
                                 Cursor.execute("SELECT list_time FROM data_store WHERE data = ? AND clinic = ?", (request_data["data"], request_data["clinic"]))
@@ -227,6 +247,17 @@ def handle_client(client_socket, client_address):
                                         (apdate_list, request_data["data"], request_data["clinic"]),
                                     )
                                     CONN.commit()
+                                    cursor.execute(
+                                        "INSERT INTO appointments (login, clinic, data, time) VALUES (?, ?, ?, ?)",
+                                        (request_data["login"], request_data["clinic"], request_data["data"], request_data["time"])
+                                    )
+                                    conn.commit()
+
+                                    response_data = {
+                                        "status": "end",
+                                        "result": "True"
+                                    }
+                                    logging.info("Запис успішний")
                                     RECUEST = str(request_data["data"]) + str(request_data["time"])
                                     cursor.execute(
                                         "UPDATE users SET registration = ? WHERE login = ?", (RECUEST, request_data["login"]))
@@ -242,7 +273,7 @@ def handle_client(client_socket, client_address):
                         "message": "Некоректний формат дати або часу"
                         }
 
-                if action == "tips":
+                elif action == "tips":
                     CURSOR.execute("SELECT tips FROM view_store WHERE view = ?", (request_data["view"],))
                     result = CURSOR.fetchone()
                     if result is None:
@@ -257,6 +288,54 @@ def handle_client(client_socket, client_address):
                             "tips": result
                             }
                         logging.info("Поради успішно знайдені")
+                elif action == "get_all_appointments":
+                    if request_data.get("login", "").strip().lower() == "admin":
+                        cursor.execute("SELECT login, clinic, data, time FROM appointments")
+                        rows = cursor.fetchall()
+                        appointments_list = [
+                            {"login": r[0], "clinic": r[1], "data": r[2], "time": r[3]}
+                            for r in rows
+                        ]
+                        response_data = {"status": "end", "result": "True", "appointments": appointments_list}
+                elif action == "get_my_appointments":
+                    user_login = request_data.get("login")
+                    cursor.execute(
+                        "SELECT clinic, data, time FROM appointments WHERE login = ? ORDER BY data, time",
+                        (user_login,)
+                    )
+                    rows = cursor.fetchall()
+                    
+                    my_list = [{"clinic": r[0], "data": r[1], "time": r[2]} for r in rows]
+                    
+                    response_data = {
+                        "status": "end",
+                        "result": "True",
+                        "appointments": my_list
+                    }
+                elif action == "add_clinic":
+                    if request_data.get("login") == "admin":
+                        new_clinic = request_data.get("clinic_name", "").strip()
+                        if new_clinic:
+                            try:
+                                cursor.execute("INSERT INTO clinics (name) VALUES (?)", (new_clinic,))
+                                conn.commit()
+                                response_data = {"status": "end", "result": "True", "message": "Клініку додано"}
+                            except sqlite3.IntegrityError:
+                                response_data = {"status": "end", "result": "False", "message": "Така клініка вже існує"}
+                        else:
+                            response_data = {"status": "end", "result": "False", "message": "Назва не може бути порожньою"}
+                    else:
+                        response_data = {"status": "false", "message": "Доступ заборонено"}
+
+                elif action == "get_clinics":
+                    cursor.execute("SELECT name FROM clinics")
+                    rows = cursor.fetchall()
+                    clinics_list = [r[0] for r in rows]
+                    response_data = {
+                        "status": "end",
+                        "result": "True",
+                        "clinics": clinics_list
+                    }
             except json.JSONDecodeError:
                 response_data = {
                     "status": "eror",
