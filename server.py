@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime
 import bcrypt
 import logging
-HOST = "127.0.0.1"
+HOST = "0.0.0.0"
 PORT = 65432
 
 connn = sqlite3.connect("clinic_database.db")

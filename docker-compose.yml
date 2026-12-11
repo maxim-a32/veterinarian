@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    container_name: python_socket_server
+    ports:
+      # Замініть 5555 на порт вашого сервера
+      - "65432:65432"
+    volumes:
+      # Цей рядок збереже ваш автоматично створений файл бази даних SQLite на комп'ютері
+      - .:/app
+    restart: unless-stopped
