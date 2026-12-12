@@ -12,8 +12,8 @@ import logging
 import re
 
 def main(page: ft.Page):
-    #SERVER_URL = "https://onrender.com/api"
-    SERVER_URL = "http://localhost:65432/api"
+    SERVER_URL = "https://veterinarian-87ez.onrender.com/api"
+    #SERVER_URL = "http://localhost:65432/api"
     page.bgcolor = ft.Colors.YELLOW
     host = "127.0.0.1"
     port = 65432
