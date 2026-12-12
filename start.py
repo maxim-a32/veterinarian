@@ -12,13 +12,15 @@ import logging
 import re
 
 def main(page: ft.Page):
+    #SERVER_URL = "https://onrender.com/api"
+    SERVER_URL = "http://localhost:65432/api"
     page.bgcolor = ft.Colors.YELLOW
     host = "127.0.0.1"
     port = 65432
     e_mail = "maxsand08@gmail.com"
     #loginnn = ""
-    client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    client_socket.connect((host, port))
+    #client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    #client_socket.connect((host, port))
     if platform.system() == "Android":
         notifications = FletAndroidNotifications()
         page.overlay.append(notifications)
@@ -242,12 +244,17 @@ def main(page: ft.Page):
         search_query = "Ветеринарна клініка"
         on_location()
     def meseg(Meseg):
-        json_meseg = json.dumps(Meseg)
-        client_socket.sendall(json_meseg.encode("utf-8"))
+        Meseg["login"] = login.value
+        Meseg["parol"] = password.value
+        #json_meseg = json.dumps(Meseg)
+        #client_socket.sendall(json_meseg.encode("utf-8"))
+        response = requests.post(SERVER_URL, json=Meseg)
         logging.info("Запит надіслано")
-        data = client_socket.recv(2048)
+        #data = client_socket.recv(2048)
+        data = response.json()
         logging.info("Запит прийнято")
-        return json.loads(data.decode("utf-8"))
+        return data
+        #return json.loads(data.decode("utf-8"))
     def TIME(event: ft.ControlEvent):
         no_visible()
         date_dropdown.visible = True
